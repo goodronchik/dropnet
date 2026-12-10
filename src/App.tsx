@@ -1,5 +1,6 @@
-import React, { useState, ErrorInfo, ReactNode } from 'react';
+import React, { useEffect, useState, ErrorInfo, ReactNode } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
 import { 
   Send, Download, Monitor, History, Settings, 
@@ -38,14 +39,18 @@ const getDeviceIcon = (type: string) => {
 export default function App() {
   const [activeTab, setActiveTab] = useState('send');
   const [isVisible, setIsVisible] = useState(true);
+  const [discoveredDevices, setDiscoveredDevices] = useState<{id: string, name: string, ip: string, os: string}[]>([]);
 
-  const devices = [
-    { id: 1, name: 'iPhone (Dasha_iOS)', ip: '192.168.1.15', type: 'phone', os: 'Телефон' },
-    { id: 2, name: 'MacBook Pro (Alex_Mac)', ip: '192.168.1.22', type: 'laptop', os: 'Ноутбук' },
-    { id: 3, name: 'Samsung S24 (Vanya)', ip: '192.168.1.18', type: 'phone', os: 'Телефон' },
-    { id: 4, name: 'Home-NAS (Linux Server)', ip: '192.168.1.10', type: 'server', os: 'Сервер' },
-    { id: 5, name: 'Living Room TV', ip: '192.168.1.102', type: 'tv', os: 'Телевизор' },
-  ];
+  useEffect(() => {
+    const unlisten = listen<any>('device-discovered', (event) => {
+      const newDevice = event.payload;
+      setDiscoveredDevices((prev) => {
+        if (prev.some(d => d.id === newDevice.id)) return prev;
+        return [...prev, newDevice];
+      });
+    });
+    return () => { unlisten.then(f => f()); };
+  }, []);
 
   const files = [
     { id: 1, name: 'Video_Presentation_2026_4K.mp4', size: '1.4 ГБ', type: 'video' },
@@ -163,14 +168,19 @@ export default function App() {
               </div>
 
               <div>
-                <h3 className="text-sm font-medium text-slate-300 mb-3">Устройства в локальной сети (Обнаружено: 5)</h3>
+                <h3 className="text-sm font-medium text-slate-300 mb-3">Устройства в локальной сети (Обнаружено: {discoveredDevices.length})</h3>
+                {discoveredDevices.length === 0 ? (
+                  <div className="p-4 bg-slate-800/40 rounded-xl border border-slate-700/50 text-sm text-slate-400">
+                    Поиск устройств в сети... Убедитесь, что другие устройства запущены.
+                  </div>
+                ) : (
                 <div className="grid grid-cols-2 gap-3">
-                  {devices.map(device => (
+                  {discoveredDevices.map(device => (
                     <div key={device.id} className="p-4 bg-slate-800/40 rounded-xl border border-slate-700/50 hover:border-slate-600 transition">
                       <div className="flex justify-between items-start mb-4">
                         <div className="flex items-center gap-3">
                           <div className="p-2 bg-slate-700 rounded-lg text-slate-300">
-                            {getDeviceIcon(device.type)}
+                            {getDeviceIcon(device.os)}
                           </div>
                           <div>
                             <div className="text-sm font-medium text-slate-200">{device.name}</div>
@@ -185,6 +195,7 @@ export default function App() {
                     </div>
                   ))}
                 </div>
+                )}
               </div>
             </div>
 
