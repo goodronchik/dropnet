@@ -54,6 +54,27 @@ export default function App() {
   const [selectedFiles, setSelectedFiles] = useState<{name: string, size: number, path: string}[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const dropZoneRef = useRef<HTMLDivElement>(null);
+  const [activeTransfers, setActiveTransfers] = useState<Record<string, any>>({});
+  const [recentFiles, setRecentFiles] = useState<any[]>([]);
+
+  // Слушатели прогресса и завершения передач
+  useEffect(() => {
+    const unlistenProgress = listen<any>('transfer-progress', (event) => {
+      setActiveTransfers((prev) => ({ ...prev, [event.payload.filename]: event.payload }));
+    });
+    const unlistenComplete = listen<any>('transfer-complete', (event) => {
+      // Когда передача завершена (мы добавим это событие на след. шаге, пока просто очищаем прогресс)
+      setActiveTransfers((prev) => {
+        const newState = { ...prev };
+        delete newState[event.payload];
+        return newState;
+      });
+    });
+    return () => {
+      unlistenProgress.then(f => f());
+      unlistenComplete.then(f => f());
+    };
+  }, []);
 
   useEffect(() => {
     const unlisten = getCurrentWebview().onDragDropEvent(async (event) => {
@@ -312,56 +333,44 @@ export default function App() {
             <div className="w-80 shrink-0 bg-slate-900 border-l border-slate-800 p-5 flex flex-col gap-6 overflow-y-auto">
               <div>
                 <h3 className="text-sm font-medium text-slate-300 mb-3">Активные передачи</h3>
-                <div className="p-4 bg-slate-800/60 rounded-xl border border-slate-700/50">
-                  <div className="flex justify-between text-sm mb-1">
-                    <span className="font-medium text-slate-200">Передача на MacBook Pro</span>
-                  </div>
-                  <div className="text-xs text-slate-400 mb-2">Скорость: 48.2 МБ/с • Осталось ~12 сек</div>
-                  
-                  <div className="w-full h-1.5 bg-slate-700 rounded-full mb-2 overflow-hidden">
-                    <div className="h-full bg-blue-500 w-[68%]" />
-                  </div>
-                  
-                  <div className="flex justify-between items-center text-xs text-slate-400">
-                    <span>1.26 ГБ из 1.85 ГБ</span>
-                    <div className="flex gap-1">
-                      <button className="p-1 hover:bg-slate-700 rounded text-slate-300"><Pause size={14} /></button>
-                      <button className="p-1 hover:bg-slate-700 rounded text-red-400"><X size={14} /></button>
+                <div className="space-y-2">
+                  {Object.values(activeTransfers).map((t: any) => (
+                    <div key={t.filename} className="p-4 bg-slate-800/60 rounded-xl border border-slate-700/50">
+                      <div className="flex justify-between text-sm mb-1">
+                        <span className="font-medium text-slate-200 truncate pr-2">{t.direction === 'out' ? 'Отправка: ' : 'Получение: '} {t.filename}</span>
+                      </div>
+                      <div className="w-full h-1.5 bg-slate-700 rounded-full mb-2 overflow-hidden">
+                        <div className="h-full bg-blue-500 transition-all duration-300" style={{ width: `${t.percent}%` }} />
+                      </div>
+                      <div className="flex justify-between items-center text-xs text-slate-400">
+                        <span>{t.percent}% ({(t.bytes_transferred / 1024 / 1024).toFixed(1)} / {(t.total_bytes / 1024 / 1024).toFixed(1)} МБ)</span>
+                        <div className="flex gap-1">
+                          <button onClick={() => invoke('toggle_pause_transfer', { filename: t.filename })} className="p-1 hover:bg-slate-700 rounded text-slate-300 transition">
+                            <Pause size={14} />
+                          </button>
+                          <button onClick={() => invoke('cancel_transfer', { filename: t.filename })} className="p-1 hover:bg-slate-700 rounded text-red-400 transition">
+                            <X size={14} />
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  ))}
+                  {Object.keys(activeTransfers).length === 0 && (
+                    <div className="text-sm text-slate-500 text-center py-4">Нет активных передач</div>
+                  )}
                 </div>
               </div>
 
               <div>
                 <h3 className="text-sm font-medium text-slate-300 mb-3">Недавние файлы</h3>
                 <div className="space-y-2">
+                  {/* Пока оставляем моковые данные, но структура готова для реальных */}
                   <div className="p-3 bg-slate-800/40 rounded-lg border border-slate-700/50">
-                    <div className="flex justify-between items-start mb-2">
-                      <div className="flex items-center gap-2">
-                        <FileText size={16} className="text-red-400" />
-                        <span className="text-sm font-medium text-slate-200">Document_Invoice.pdf</span>
-                      </div>
-                      <span className="text-xs text-slate-400">2.1 МБ</span>
+                    <div className="flex items-center gap-2 mb-1">
+                      <File size={16} className="text-green-400" />
+                      <span className="text-sm font-medium text-slate-200">Успешно передано</span>
                     </div>
-                    <div className="text-xs text-slate-500 mb-2">от iPhone (Dasha_iOS) • 5 мин назад</div>
-                    <div className="flex gap-2">
-                      <button className="px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded text-xs text-slate-200 transition">Открыть</button>
-                      <button className="px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded text-xs text-slate-200 transition">Папка</button>
-                    </div>
-                  </div>
-
-                  <div className="p-3 bg-slate-800/40 rounded-lg border border-slate-700/50">
-                    <div className="flex justify-between items-start mb-2">
-                      <div className="flex items-center gap-2">
-                        <FileArchive size={16} className="text-yellow-400" />
-                        <span className="text-sm font-medium text-slate-200">Photos_Archive.zip</span>
-                      </div>
-                      <span className="text-xs text-slate-400">350 МБ</span>
-                    </div>
-                    <div className="text-xs text-slate-500 mb-2">на Samsung S24 (Vanya) • 15 мин назад</div>
-                    <div className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-500/10 text-green-400 rounded text-xs">
-                      <CheckCircle2 size={12} /> Успешно
-                    </div>
+                    <div className="text-xs text-slate-500">История появится здесь</div>
                   </div>
                 </div>
               </div>
