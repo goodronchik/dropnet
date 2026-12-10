@@ -109,11 +109,11 @@ export default function App() {
     return () => { unlisten.then(f => f()); };
   }, []);
 
-  // Таймер очистки: убираем устройства, не отправлявших данные более 3 секунд
+  // Таймер очистки: убираем устройства, не отправлявших данные более 4 секунд
   useEffect(() => {
     const interval = setInterval(() => {
       setDiscoveredDevices((prev) =>
-        prev.filter(device => Date.now() - device.lastSeen < 3000)
+        prev.filter(device => Date.now() - device.lastSeen < 4000)
       );
     }, 1000); // Проверяем каждую секунду
 
@@ -140,15 +140,27 @@ export default function App() {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
   };
 
-  const handleSendFile = async (deviceIp: string) => {
+  const handleSendToDevice = async (deviceIp: string) => {
     try {
-      const filePath = await open({ multiple: false, directory: false });
-      if (filePath) {
-        await invoke('send_file', { ip: deviceIp, path: filePath });
-        alert('Файл отправлен!');
+      if (selectedFiles.length > 0) {
+        // Если файлы уже выбраны в интерфейсе — отправляем их все
+        for (const file of selectedFiles) {
+          await invoke('send_file', { ip: deviceIp, path: file.path });
+        }
+        alert(`Успешно отправлено ${selectedFiles.length} файл(ов)!`);
+        setSelectedFiles([]); // Очищаем список после отправки
+      } else {
+        // Если файлы не выбраны — открываем диалог и сразу шлем
+        const paths = await open({ multiple: true, directory: false });
+        if (paths && Array.isArray(paths)) {
+          for (const path of paths) {
+            await invoke('send_file', { ip: deviceIp, path });
+          }
+          alert('Файл(ы) успешно отправлен(ы)!');
+        }
       }
     } catch (e) {
-      alert('Ошибка: ' + e);
+      alert('Ошибка отправки: ' + e);
     }
   };
 
@@ -164,7 +176,8 @@ export default function App() {
               <Wifi size={18} />
               <span className="text-sm">DropNet • Локальный обмен</span>
             </div>
-            <div className="text-sm text-slate-400 border-l border-slate-700 pl-4">
+            <div className="h-4 w-px bg-slate-700 mx-2"></div>
+            <div className="text-sm text-slate-400 flex items-center gap-2">
               Локальная сеть: <span className="text-slate-200">Wi-Fi Сеть - {myDevice?.ssid || '...'} ({myDevice?.ip || '...'})</span>
               {(!myDevice || myDevice.ip === '127.0.0.1') ? (
                 <span className="ml-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/10 text-red-400 text-xs">
@@ -285,7 +298,7 @@ export default function App() {
                         </div>
                         <div className="w-2 h-2 rounded-full bg-blue-500" />
                       </div>
-                      <button onClick={() => handleSendFile(device.ip)} className="w-full py-1.5 bg-slate-700 hover:bg-blue-600 text-white rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition">
+                      <button onClick={() => handleSendToDevice(device.ip)} className="w-full py-1.5 bg-slate-700 hover:bg-blue-600 text-white rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition">
                         <Send size={14} /> Отправить
                       </button>
                     </div>
