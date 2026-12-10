@@ -34,7 +34,7 @@ pub fn start_discovery(app_handle: AppHandle) {
         let device = DeviceInfo {
             name: hostname(),
             ip: local_ip.to_string(),
-            os: current_os(),
+            os: current_os().to_string(),
             port: DISCOVERY_PORT,
         };
 
