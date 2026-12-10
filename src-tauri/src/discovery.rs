@@ -91,6 +91,7 @@ pub struct MyDeviceInfo {
     pub name: String,
     pub os: String,
     pub ip: String,
+    pub ssid: String,
 }
 
 #[tauri::command]
@@ -103,5 +104,31 @@ pub fn get_my_device_info() -> MyDeviceInfo {
         name: hostname(),
         os: current_os().to_string(),
         ip,
+        ssid: get_wifi_ssid(),
     }
+}
+
+fn get_wifi_ssid() -> String {
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(output) = std::process::Command::new("netsh").args(["wlan", "show", "interfaces"]).output() {
+            let text = String::from_utf8_lossy(&output.stdout);
+            for line in text.lines() {
+                let line = line.trim();
+                if line.starts_with("SSID") && !line.starts_with("BSSID") {
+                    if let Some(idx) = line.find(':') {
+                        return line[idx + 1..].trim().to_string();
+                    }
+                }
+            }
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        if let Ok(output) = std::process::Command::new("sh").args(["-c", "/System/Library/PrivateFrameworks/Apple80211.framework/Versions/Current/Resources/airport -I | awk '/ SSID/ {print substr($0, index($0, $2))}'"]).output() {
+            let ssid = String::from_utf8_lossy(&output.stdout).trim().to_string();
+            if !ssid.is_empty() { return ssid; }
+        }
+    }
+    "Неизвестная сеть".to_string()
 }

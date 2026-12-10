@@ -8,6 +8,14 @@ import {
   Smartphone, Laptop, HardDrive, Tv, Pause, X, CheckCircle2
 } from 'lucide-react';
 
+interface Device {
+  id: string;
+  name: string;
+  ip: string;
+  os: string;
+  lastSeen: number;
+}
+
 // Защита от падения при ошибках JSON/React
 class ErrorBoundary extends React.Component<{children: ReactNode}, {hasError: boolean}> {
   constructor(props: {children: ReactNode}) {
@@ -39,22 +47,38 @@ const getDeviceIcon = (type: string) => {
 export default function App() {
   const [activeTab, setActiveTab] = useState('send');
   const [isVisible, setIsVisible] = useState(true);
-  const [discoveredDevices, setDiscoveredDevices] = useState<{id: string, name: string, ip: string, os: string}[]>([]);
-  const [myDevice, setMyDevice] = useState<{name: string, os: string, ip: string} | null>(null);
+  const [discoveredDevices, setDiscoveredDevices] = useState<Device[]>([]);
+  const [myDevice, setMyDevice] = useState<{name: string, os: string, ip: string, ssid: string} | null>(null);
 
   useEffect(() => {
-    invoke<{name: string, os: string, ip: string}>('get_my_device_info')
+    invoke<{name: string, os: string, ip: string, ssid: string}>('get_my_device_info')
       .then(setMyDevice)
       .catch(console.error);
 
     const unlisten = listen<any>('device-discovered', (event) => {
       const newDevice = event.payload;
       setDiscoveredDevices((prev) => {
-        if (prev.some(d => d.ip === newDevice.ip)) return prev;
-        return [...prev, newDevice];
+        const existing = prev.find(d => d.ip === newDevice.ip);
+        if (existing) {
+          // Обновляем время, если устройство уже есть
+          return prev.map(d => d.ip === newDevice.ip ? { ...d, lastSeen: Date.now() } : d);
+        }
+        // Если новое — добавляем с текущим временем
+        return [...prev, { ...newDevice, lastSeen: Date.now() }];
       });
     });
     return () => { unlisten.then(f => f()); };
+  }, []);
+
+  // Таймер очистки: убираем устройства, не отправлявших данные более 6 секунд
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setDiscoveredDevices((prev) =>
+        prev.filter(device => Date.now() - device.lastSeen < 6000)
+      );
+    }, 2000); // Проверяем каждые 2 секунды
+
+    return () => clearInterval(interval);
   }, []);
 
   const files = [
@@ -86,7 +110,7 @@ export default function App() {
               <span>DropNet • Локальный обмен</span>
             </div>
             <div className="text-sm text-slate-400 border-l border-slate-700 pl-4">
-              Локальная сеть: <span className="text-slate-200">Wi-Fi Сеть ({myDevice?.ip || '...'})</span>
+              Локальная сеть: <span className="text-slate-200">Wi-Fi Сеть - {myDevice?.ssid || '...'} ({myDevice?.ip || '...'})</span>
               {(!myDevice || myDevice.ip === '127.0.0.1') ? (
                 <span className="ml-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/10 text-red-400 text-xs">
                   <span className="w-1.5 h-1.5 rounded-full bg-red-400"></span> Не в сети
