@@ -1,4 +1,6 @@
+use std::fs;
 use std::net::{Ipv4Addr, UdpSocket};
+use std::path::PathBuf;
 use std::thread;
 use std::time::Duration;
 use serde::{Deserialize, Serialize};
@@ -36,7 +38,7 @@ pub fn start_discovery(app_handle: AppHandle) {
             return;
         }
 
-        let my_id = uuid::Uuid::new_v4().to_string();
+        let my_id = get_or_create_device_id(&app_handle);
         let my_ip = local_ipv4.to_string();
 
         let my_info = DeviceInfo {
@@ -71,6 +73,24 @@ pub fn start_discovery(app_handle: AppHandle) {
             thread::sleep(Duration::from_secs(1));
         }
     });
+}
+
+fn get_or_create_device_id(app_handle: &AppHandle) -> String {
+    let mut path = app_handle.path().app_config_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let _ = fs::create_dir_all(&path);
+    path.push("device_id.txt");
+
+    if let Ok(id) = fs::read_to_string(&path) {
+        let trimmed = id.trim().to_string();
+        if !trimmed.is_empty() {
+            return trimmed;
+        }
+    }
+
+    // Если файла нет или он пустой, генерируем новый
+    let new_id = uuid::Uuid::new_v4().to_string();
+    let _ = fs::write(&path, &new_id);
+    new_id
 }
 
 fn hostname() -> String {

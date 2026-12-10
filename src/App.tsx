@@ -57,6 +57,10 @@ export default function App() {
   const dropZoneRef = useRef<HTMLDivElement>(null);
   const [activeTransfers, setActiveTransfers] = useState<Record<string, any>>({});
   const [recentFiles, setRecentFiles] = useState<any[]>([]);
+  const [knownDevices, setKnownDevices] = useState<any[]>(() => {
+    const saved = localStorage.getItem('knownDevices');
+    return saved ? JSON.parse(saved) : [];
+  });
 
   // Слушатели прогресса и завершения передач
   useEffect(() => {
@@ -125,6 +129,13 @@ export default function App() {
         }
         return [...prev, { ...newDevice, lastSeen: Date.now(), isOnline: true }];
       });
+
+      setKnownDevices(prev => {
+        const updated = prev.filter(d => d.ip !== newDevice.ip);
+        const newList = [...updated, { ...newDevice, lastSeen: Date.now() }];
+        localStorage.setItem('knownDevices', JSON.stringify(newList));
+        return newList;
+      });
     });
     return () => { unlisten.then(f => f()); };
   }, []);
@@ -188,6 +199,15 @@ export default function App() {
   };
 
   const totalSize = selectedFiles.reduce((acc, f) => acc + f.size, 0);
+
+  const allDevices = knownDevices.map(known => {
+    const online = discoveredDevices.find(d => d.ip === known.ip);
+    return {
+      ...known,
+      isOnline: !!online && online.isOnline,
+      lastSeen: online ? online.lastSeen : known.lastSeen
+    };
+  });
 
   return (
     <ErrorBoundary>
@@ -308,7 +328,7 @@ export default function App() {
                     </div>
                   ) : (
                   <div className="grid grid-cols-2 gap-3">
-                    {discoveredDevices.map(device => (
+                    {allDevices.map(device => (
                       <div key={device.id} className={`p-4 bg-slate-800/40 rounded-xl border border-slate-700/50 hover:border-slate-600 transition ${!device.isOnline ? 'opacity-50' : ''}`}>
                         <div className="flex justify-between items-start mb-4">
                           <div className="flex items-center gap-3">
@@ -335,7 +355,7 @@ export default function App() {
               <div className="flex-1 min-w-0 overflow-y-auto p-6">
                 <h2 className="text-xl font-bold mb-4 text-slate-200">Все устройства в сети</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {discoveredDevices.map(device => (
+                  {allDevices.map(device => (
                     <div key={device.id} className={`p-4 bg-slate-800/40 rounded-xl border border-slate-700/50 hover:border-slate-600 transition ${!device.isOnline ? 'opacity-50' : ''}`}>
                       <div className="flex justify-between items-start mb-4">
                         <div className="flex items-center gap-3">
