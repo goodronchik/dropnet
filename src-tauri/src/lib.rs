@@ -5,6 +5,7 @@ mod discovery;
 mod file_server;
 mod file_client;
 
+use tauri::Manager;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 pub struct VisibilityState(pub AtomicBool);
