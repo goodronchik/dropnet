@@ -116,8 +116,8 @@ export default function App() {
                   <div className="text-slate-400 text-xs">Режим видимости:</div>
                   <div className="text-slate-200 font-medium">{isVisible ? 'Виден всем' : 'Скрыт'}</div>
                 </div>
-                <button onClick={() => setIsVisible(!isVisible)} className={`w-10 h-5 rounded-full relative transition ${isVisible ? 'bg-blue-600' : 'bg-slate-700'}`}>
-                  <div className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition ${isVisible ? 'left-5.5' : 'left-0.5'}`} />
+                <button onClick={() => setIsVisible(!isVisible)} className={`w-10 h-5 rounded-full relative transition-colors duration-300 ${isVisible ? 'bg-blue-600' : 'bg-slate-700'}`}>
+                  <div className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform duration-300 ${isVisible ? 'translate-x-5' : 'translate-x-0'}`} />
                 </button>
               </div>
               <div className="text-slate-400 text-xs">Приютов хранения:</div>
