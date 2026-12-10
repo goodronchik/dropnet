@@ -1,4 +1,4 @@
-use std::net::{IpAddr, UdpSocket};
+use std::net::{Ipv4Addr, UdpSocket};
 use std::thread;
 use std::time::Duration;
 
@@ -6,7 +6,6 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
 pub const DISCOVERY_PORT: u16 = 8888;
-pub const BROADCAST_ADDR: &str = "255.255.255.255:8888";
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct DeviceInfo {
@@ -16,10 +15,22 @@ pub struct DeviceInfo {
     pub port: u16,
 }
 
+/// Вычисляет broadcast-адрес для подсети локального IP.
+/// Например: 192.168.1.34 -> 192.168.1.255
+fn compute_broadcast(ip: Ipv4Addr) -> Ipv4Addr {
+    Ipv4Addr::new(
+        ip.octets()[0],
+        ip.octets()[1],
+        ip.octets()[2],
+        255,
+    )
+}
+
 /// Запускает UDP Broadcast discovery в отдельном потоке.
 /// Периодически (каждые 2 секунды) отправляет широковещательный пакет
-/// с информацией об этом устройстве и принимает пакеты от других устройств,
-/// эмитируя событие "device-discovered" в React.
+/// с информацией об этом устройстве на ЛОКАЛЬНЫЙ broadcast-адрес подсети
+/// (не на глобальный 255.255.255.255 — тот вызывал "широковещательный шторм")
+/// и принимает пакеты от других устройств, эмитируя событие "device-discovered".
 pub fn start_discovery(app_handle: AppHandle) {
     thread::spawn(move || {
         // 1. Получаем реальный IP этого компьютера
@@ -31,9 +42,21 @@ pub fn start_discovery(app_handle: AppHandle) {
             }
         };
 
+        // Broadcast вычисляем только для IPv4; для IPv6 discovery отключаем.
+        let local_ipv4 = match local_ip {
+            std::net::IpAddr::V4(v4) => v4,
+            std::net::IpAddr::V6(_) => {
+                eprintln!("[discovery] Локальный IP не является IPv4, discovery отключен.");
+                return;
+            }
+        };
+
+        let broadcast_addr = compute_broadcast(local_ipv4);
+        println!("[discovery] Broadcast адрес: {}:{}", broadcast_addr, DISCOVERY_PORT);
+
         let device = DeviceInfo {
             name: hostname(),
-            ip: local_ip.to_string(),
+            ip: local_ipv4.to_string(),
             os: current_os().to_string(),
             port: DISCOVERY_PORT,
         };
@@ -53,7 +76,7 @@ pub fn start_discovery(app_handle: AppHandle) {
             return;
         }
 
-        // Небольшой таймаут на чтение, чтобы цикл не блокировался навсегда
+        // Таймаут чтения, чтобы цикл не блокировался навсегда
         let _ = socket.set_read_timeout(Some(Duration::from_millis(500)));
 
         let payload = match serde_json::to_vec(&device) {
@@ -64,11 +87,11 @@ pub fn start_discovery(app_handle: AppHandle) {
             }
         };
 
-        // 4. Цикл: отправляем свой JSON на 255.255.255.255:8888 и читаем входящие
+        // 4. Цикл: отправляем свой JSON на локальный broadcast подсети и читаем входящие
         let mut buf = [0u8; 1024];
         loop {
-            // Отправляем broadcast-пакет о себе
-            if let Err(e) = socket.send_to(&payload, BROADCAST_ADDR) {
+            // Отправляем broadcast-пакет о себе только в локальную подсеть
+            if let Err(e) = socket.send_to(&payload, (broadcast_addr, DISCOVERY_PORT)) {
                 eprintln!("[discovery] Ошибка отправки broadcast: {}", e);
             }
 
@@ -76,10 +99,8 @@ pub fn start_discovery(app_handle: AppHandle) {
             match socket.recv_from(&mut buf) {
                 Ok((size, src)) => {
                     // Игнорируем собственные пакеты (по IP)
-                    if let IpAddr::V4(src_v4) = src.ip() {
-                        if src_v4 == local_ip_to_ipv4(&local_ip) {
-                            continue;
-                        }
+                    if src.ip() == std::net::IpAddr::V4(local_ipv4) {
+                        continue;
                     }
 
                     // Безопасный парсинг JSON: при ошибке просто пропускаем пакет
@@ -92,7 +113,7 @@ pub fn start_discovery(app_handle: AppHandle) {
                     let _ = app_handle.emit("device-discovered", received);
                 }
                 Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                    // Таймаут чтения — просто продолжаем цикл (отправим снова через 2 сек)
+                    // Таймаут чтения — просто продолжаем цикл
                 }
                 Err(ref e) if e.kind() == std::io::ErrorKind::TimedOut => {}
                 Err(e) => {
@@ -100,6 +121,7 @@ pub fn start_discovery(app_handle: AppHandle) {
                 }
             }
 
+            // Обязательная пауза между циклами — цикл не работает вхолостую
             thread::sleep(Duration::from_secs(2));
         }
     });
@@ -122,18 +144,5 @@ fn current_os() -> &'static str {
         "Linux"
     } else {
         "Unknown"
-    }
-}
-
-/// Вспомогательная функция для сравнения с собственным IP (v4).
-fn local_ip_to_ipv4(ip: &IpAddr) -> std::net::Ipv4Addr {
-    match ip {
-        IpAddr::V4(v4) => *v4,
-        IpAddr::V6(v6) => {
-            // Fallback: если IP оказался v6, используем loopback для сравнения,
-            // чтобы сравнение никогда не паниковало.
-            let _ = v6;
-            std::net::Ipv4Addr::UNSPECIFIED
-        }
     }
 }
