@@ -70,13 +70,13 @@ export default function App() {
     return () => { unlisten.then(f => f()); };
   }, []);
 
-  // Таймер очистки: убираем устройства, не отправлявших данные более 6 секунд
+  // Таймер очистки: убираем устройства, не отправлявших данные более 3 секунд
   useEffect(() => {
     const interval = setInterval(() => {
       setDiscoveredDevices((prev) =>
-        prev.filter(device => Date.now() - device.lastSeen < 6000)
+        prev.filter(device => Date.now() - device.lastSeen < 3000)
       );
-    }, 2000); // Проверяем каждые 2 секунды
+    }, 1000); // Проверяем каждую секунду
 
     return () => clearInterval(interval);
   }, []);
@@ -107,7 +107,7 @@ export default function App() {
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2 text-blue-400 font-semibold">
               <Wifi size={18} />
-              <span>DropNet • Локальный обмен</span>
+              <span className="text-sm">DropNet • Локальный обмен</span>
             </div>
             <div className="text-sm text-slate-400 border-l border-slate-700 pl-4">
               Локальная сеть: <span className="text-slate-200">Wi-Fi Сеть - {myDevice?.ssid || '...'} ({myDevice?.ip || '...'})</span>
@@ -133,7 +133,7 @@ export default function App() {
 
         <div className="flex flex-1 overflow-hidden">
           {/* SIDEBAR */}
-          <aside className="w-64 bg-slate-950 border-r border-slate-800 flex flex-col justify-between">
+          <aside className="w-64 shrink-0 bg-slate-950 border-r border-slate-800 flex flex-col justify-between">
             <nav className="p-4 space-y-1">
               <button onClick={() => setActiveTab('send')} className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition ${activeTab === 'send' ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-800 text-slate-300'}`}>
                 <Send size={18} /> Отправить
@@ -174,8 +174,8 @@ export default function App() {
           </aside>
 
           {/* MAIN CONTENT */}
-          <main className="flex-1 flex overflow-hidden">
-            <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-6">
+          <main className="flex-1 min-w-0 flex overflow-hidden">
+            <div className="flex-1 min-w-0 overflow-y-auto p-6 flex flex-col gap-6">
               <div className="border-2 border-dashed border-slate-700 rounded-xl p-8 flex flex-col items-center justify-center bg-slate-800/20 hover:bg-slate-800/40 transition cursor-pointer group">
                 <div className="w-16 h-16 mb-4 bg-blue-500/10 rounded-full flex items-center justify-center group-hover:scale-110 transition">
                   <FolderUp size={32} className="text-blue-400" />
@@ -243,7 +243,7 @@ export default function App() {
             </div>
 
             {/* RIGHT PANEL */}
-            <div className="w-80 bg-slate-900 border-l border-slate-800 p-5 flex flex-col gap-6 overflow-y-auto">
+            <div className="w-80 shrink-0 bg-slate-900 border-l border-slate-800 p-5 flex flex-col gap-6 overflow-y-auto">
               <div>
                 <h3 className="text-sm font-medium text-slate-300 mb-3">Активные передачи</h3>
                 <div className="p-4 bg-slate-800/60 rounded-xl border border-slate-700/50">
