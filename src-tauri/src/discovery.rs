@@ -22,14 +22,17 @@ pub fn start_discovery(app_handle: AppHandle) {
             Err(e) => { eprintln!("[discovery] Ошибка bind: {}", e); return; }
         };
 
+        // Определяем локальный IP, чтобы Windows знал, через какой адаптер слушать multicast
+        let local_ipv4 = local_ip_address::local_ip().unwrap_or(Ipv4Addr::UNSPECIFIED);
+
         // Присоединяемся к Multicast группе
-        if let Err(e) = socket.join_multicast_v4(&MULTICAST_ADDR, &Ipv4Addr::UNSPECIFIED) {
+        if let Err(e) = socket.join_multicast_v4(&MULTICAST_ADDR, &local_ipv4) {
             eprintln!("[discovery] Ошибка multicast: {}", e);
             return;
         }
 
         let my_id = uuid::Uuid::new_v4().to_string();
-        let my_ip = local_ip_address::local_ip().map(|ip| ip.to_string()).unwrap_or_else(|_| "127.0.0.1".into());
+        let my_ip = local_ipv4.to_string();
 
         let my_info = DeviceInfo {
             id: my_id.clone(),
@@ -58,7 +61,7 @@ pub fn start_discovery(app_handle: AppHandle) {
                 }
                 Err(_) => {}
             }
-            thread::sleep(Duration::from_secs(2));
+            thread::sleep(Duration::from_secs(1));
         }
     });
 }
