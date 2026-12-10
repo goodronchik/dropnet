@@ -87,9 +87,19 @@ export default function App() {
             </div>
             <div className="text-sm text-slate-400 border-l border-slate-700 pl-4">
               Локальная сеть: <span className="text-slate-200">Wi-Fi Сеть ({myDevice?.ip || '...'})</span>
-              <span className="ml-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/10 text-green-400 text-xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-green-400"></span> В сети • Виден всем
-              </span>
+              {(!myDevice || myDevice.ip === '127.0.0.1') ? (
+                <span className="ml-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/10 text-red-400 text-xs">
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-400"></span> Не в сети
+                </span>
+              ) : isVisible ? (
+                <span className="ml-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/10 text-green-400 text-xs">
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-400"></span> В сети • Виден всем
+                </span>
+              ) : (
+                <span className="ml-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-500/10 text-slate-400 text-xs">
+                  <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span> В сети • Скрыт
+                </span>
+              )}
             </div>
           </div>
           <div className="text-sm text-slate-400 flex items-center gap-2">
