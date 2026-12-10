@@ -23,7 +23,11 @@ pub fn start_discovery(app_handle: AppHandle) {
         };
 
         // Определяем локальный IP, чтобы Windows знал, через какой адаптер слушать multicast
-        let local_ipv4 = local_ip_address::local_ip().unwrap_or(Ipv4Addr::UNSPECIFIED);
+        let local_ip = local_ip_address::local_ip().unwrap_or(std::net::IpAddr::V4(Ipv4Addr::UNSPECIFIED));
+        let local_ipv4 = match local_ip {
+            std::net::IpAddr::V4(ip) => ip,
+            _ => Ipv4Addr::UNSPECIFIED,
+        };
 
         // Присоединяемся к Multicast группе
         if let Err(e) = socket.join_multicast_v4(&MULTICAST_ADDR, &local_ipv4) {
