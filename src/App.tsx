@@ -1,0 +1,240 @@
+import React, { useState, ErrorInfo, ReactNode } from 'react';
+import { 
+  Send, Download, Monitor, History, Settings, 
+  Wifi, FolderUp, File, FileArchive, FileText, 
+  Smartphone, Laptop, HardDrive, Tv, Pause, X, CheckCircle2
+} from 'lucide-react';
+
+// Защита от падения при ошибках JSON/React
+class ErrorBoundary extends React.Component<{children: ReactNode}, {hasError: boolean}> {
+  constructor(props: {children: ReactNode}) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError(_: Error) { return { hasError: true }; }
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.error("UI Error:", error, errorInfo);
+  }
+  render() {
+    if (this.state.hasError) {
+      return <div className="text-white p-10 bg-slate-900 h-screen flex items-center justify-center">Ошибка интерфейса. Проверьте консоль.</div>;
+    }
+    return this.props.children;
+  }
+}
+
+const getDeviceIcon = (type: string) => {
+  switch(type) {
+    case 'phone': return <Smartphone size={20} />;
+    case 'laptop': return <Laptop size={20} />;
+    case 'server': return <HardDrive size={20} />;
+    case 'tv': return <Tv size={20} />;
+    default: return <Monitor size={20} />;
+  }
+};
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState('send');
+  const [isVisible, setIsVisible] = useState(true);
+
+  const devices = [
+    { id: 1, name: 'iPhone (Dasha_iOS)', ip: '192.168.1.15', type: 'phone', os: 'Телефон' },
+    { id: 2, name: 'MacBook Pro (Alex_Mac)', ip: '192.168.1.22', type: 'laptop', os: 'Ноутбук' },
+    { id: 3, name: 'Samsung S24 (Vanya)', ip: '192.168.1.18', type: 'phone', os: 'Телефон' },
+    { id: 4, name: 'Home-NAS (Linux Server)', ip: '192.168.1.10', type: 'server', os: 'Сервер' },
+    { id: 5, name: 'Living Room TV', ip: '192.168.1.102', type: 'tv', os: 'Телевизор' },
+  ];
+
+  const files = [
+    { id: 1, name: 'Video_Presentation_2026_4K.mp4', size: '1.4 ГБ', type: 'video' },
+    { id: 2, name: 'Design_Screenshots.zip', size: '420 МБ', type: 'archive' },
+    { id: 3, name: 'Report_Final.pdf', size: '32 МБ', type: 'doc' },
+  ];
+
+  return (
+    <ErrorBoundary>
+      <div className="flex flex-col h-screen bg-slate-900 text-slate-200 font-sans selection:bg-blue-500/30">
+        {/* HEADER */}
+        <header className="flex items-center justify-between px-6 py-3 bg-slate-950 border-b border-slate-800">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 text-blue-400 font-semibold">
+              <Wifi size={18} />
+              <span>DropNet • Локальный обмен</span>
+            </div>
+            <div className="text-sm text-slate-400 border-l border-slate-700 pl-4">
+              Локальная сеть: <span className="text-slate-200">Wi-Fi Home_5G (192.168.1.34)</span>
+              <span className="ml-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/10 text-green-400 text-xs">
+                <span className="w-1.5 h-1.5 rounded-full bg-green-400"></span> В сети • Виден всем
+              </span>
+            </div>
+          </div>
+          <div className="text-sm text-slate-400 flex items-center gap-2">
+            Моё устройство: <Monitor size={16} /> <span className="text-slate-200">Maxim-PC (Windows) • 192.168.1.34</span>
+          </div>
+        </header>
+
+        <div className="flex flex-1 overflow-hidden">
+          {/* SIDEBAR */}
+          <aside className="w-64 bg-slate-950 border-r border-slate-800 flex flex-col justify-between">
+            <nav className="p-4 space-y-1">
+              <button onClick={() => setActiveTab('send')} className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition ${activeTab === 'send' ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-800 text-slate-300'}`}>
+                <Send size={18} /> Отправить
+              </button>
+              <button onClick={() => setActiveTab('receive')} className={`w-full flex items-center justify-between px-4 py-2.5 rounded-lg text-sm font-medium transition ${activeTab === 'receive' ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-800 text-slate-300'}`}>
+                <div className="flex items-center gap-3"><Download size={18} /> Получить</div>
+                <span className="bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full text-xs">2</span>
+              </button>
+              <button onClick={() => setActiveTab('devices')} className={`w-full flex items-center justify-between px-4 py-2.5 rounded-lg text-sm font-medium transition ${activeTab === 'devices' ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-800 text-slate-300'}`}>
+                <div className="flex items-center gap-3"><Monitor size={18} /> Устройства</div>
+                <span className="bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full text-xs">5</span>
+              </button>
+              <button className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 text-slate-300 transition">
+                <History size={18} /> История
+              </button>
+              <button className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 text-slate-300 transition">
+                <Settings size={18} /> Настройки
+              </button>
+            </nav>
+            
+            <div className="p-4 border-t border-slate-800 text-sm">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <div className="text-slate-400 text-xs">Режим видимости:</div>
+                  <div className="text-slate-200 font-medium">{isVisible ? 'Виден всем' : 'Скрыт'}</div>
+                </div>
+                <button onClick={() => setIsVisible(!isVisible)} className={`w-10 h-5 rounded-full relative transition ${isVisible ? 'bg-blue-600' : 'bg-slate-700'}`}>
+                  <div className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition ${isVisible ? 'left-5.5' : 'left-0.5'}`} />
+                </button>
+              </div>
+              <div className="text-slate-400 text-xs">Приютов хранения:</div>
+              <div className="text-slate-200 font-mono text-xs">/Downloads/DropNet</div>
+            </div>
+          </aside>
+
+          {/* MAIN CONTENT */}
+          <main className="flex-1 flex overflow-hidden">
+            <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-6">
+              <div className="border-2 border-dashed border-slate-700 rounded-xl p-8 flex flex-col items-center justify-center bg-slate-800/20 hover:bg-slate-800/40 transition cursor-pointer group">
+                <div className="w-16 h-16 mb-4 bg-blue-500/10 rounded-full flex items-center justify-center group-hover:scale-110 transition">
+                  <FolderUp size={32} className="text-blue-400" />
+                </div>
+                <h2 className="text-lg font-medium text-slate-200 mb-4">Перетащите файлы и папки сюда или выберите</h2>
+                <div className="flex gap-3">
+                  <button className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium flex items-center gap-2 transition">
+                    <File size={16} /> Выбрать файлы
+                  </button>
+                  <button className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-sm font-medium flex items-center gap-2 transition">
+                    <FolderUp size={16} /> Выбрать папку
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <div className="flex justify-between text-sm text-slate-400 mb-2">
+                  <span>Выбрано: 3 файла (1.85 ГБ)</span>
+                </div>
+                <div className="space-y-2">
+                  {files.map(file => (
+                    <div key={file.id} className="flex items-center justify-between p-3 bg-slate-800/50 rounded-lg border border-slate-700/50">
+                      <div className="flex items-center gap-3">
+                        {file.type === 'video' && <File size={20} className="text-purple-400" />}
+                        {file.type === 'archive' && <FileArchive size={20} className="text-yellow-400" />}
+                        {file.type === 'doc' && <FileText size={20} className="text-red-400" />}
+                        <span className="text-sm font-medium text-slate-200">{file.name}</span>
+                      </div>
+                      <span className="text-sm text-slate-400">{file.size}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-sm font-medium text-slate-300 mb-3">Устройства в локальной сети (Обнаружено: 5)</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  {devices.map(device => (
+                    <div key={device.id} className="p-4 bg-slate-800/40 rounded-xl border border-slate-700/50 hover:border-slate-600 transition">
+                      <div className="flex justify-between items-start mb-4">
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 bg-slate-700 rounded-lg text-slate-300">
+                            {getDeviceIcon(device.type)}
+                          </div>
+                          <div>
+                            <div className="text-sm font-medium text-slate-200">{device.name}</div>
+                            <div className="text-xs text-slate-400">{device.os} • {device.ip}</div>
+                          </div>
+                        </div>
+                        <div className="w-2 h-2 rounded-full bg-blue-500" />
+                      </div>
+                      <button className="w-full py-1.5 bg-slate-700 hover:bg-blue-600 text-white rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition">
+                        <Send size={14} /> Отправить
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* RIGHT PANEL */}
+            <div className="w-80 bg-slate-900 border-l border-slate-800 p-5 flex flex-col gap-6 overflow-y-auto">
+              <div>
+                <h3 className="text-sm font-medium text-slate-300 mb-3">Активные передачи</h3>
+                <div className="p-4 bg-slate-800/60 rounded-xl border border-slate-700/50">
+                  <div className="flex justify-between text-sm mb-1">
+                    <span className="font-medium text-slate-200">Передача на MacBook Pro</span>
+                  </div>
+                  <div className="text-xs text-slate-400 mb-2">Скорость: 48.2 МБ/с • Осталось ~12 сек</div>
+                  
+                  <div className="w-full h-1.5 bg-slate-700 rounded-full mb-2 overflow-hidden">
+                    <div className="h-full bg-blue-500 w-[68%]" />
+                  </div>
+                  
+                  <div className="flex justify-between items-center text-xs text-slate-400">
+                    <span>1.26 ГБ из 1.85 ГБ</span>
+                    <div className="flex gap-1">
+                      <button className="p-1 hover:bg-slate-700 rounded text-slate-300"><Pause size={14} /></button>
+                      <button className="p-1 hover:bg-slate-700 rounded text-red-400"><X size={14} /></button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-sm font-medium text-slate-300 mb-3">Недавние файлы</h3>
+                <div className="space-y-2">
+                  <div className="p-3 bg-slate-800/40 rounded-lg border border-slate-700/50">
+                    <div className="flex justify-between items-start mb-2">
+                      <div className="flex items-center gap-2">
+                        <FileText size={16} className="text-red-400" />
+                        <span className="text-sm font-medium text-slate-200">Document_Invoice.pdf</span>
+                      </div>
+                      <span className="text-xs text-slate-400">2.1 МБ</span>
+                    </div>
+                    <div className="text-xs text-slate-500 mb-2">от iPhone (Dasha_iOS) • 5 мин назад</div>
+                    <div className="flex gap-2">
+                      <button className="px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded text-xs text-slate-200 transition">Открыть</button>
+                      <button className="px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded text-xs text-slate-200 transition">Папка</button>
+                    </div>
+                  </div>
+
+                  <div className="p-3 bg-slate-800/40 rounded-lg border border-slate-700/50">
+                    <div className="flex justify-between items-start mb-2">
+                      <div className="flex items-center gap-2">
+                        <FileArchive size={16} className="text-yellow-400" />
+                        <span className="text-sm font-medium text-slate-200">Photos_Archive.zip</span>
+                      </div>
+                      <span className="text-xs text-slate-400">350 МБ</span>
+                    </div>
+                    <div className="text-xs text-slate-500 mb-2">на Samsung S24 (Vanya) • 15 мин назад</div>
+                    <div className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-500/10 text-green-400 rounded text-xs">
+                      <CheckCircle2 size={12} /> Успешно
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    </ErrorBoundary>
+  );
+}
