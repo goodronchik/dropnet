@@ -31,7 +31,9 @@ pub fn start_server(_app_handle: AppHandle) {
 
                     // 4. Создаем файл в папке Downloads
                     let download_dir = dirs::download_dir().unwrap_or_else(|| std::env::temp_dir());
-                    let save_path = download_dir.join(format!("DropNet_{}", file_name));
+                    let dropnet_dir = download_dir.join("DropNet");
+                    let _ = std::fs::create_dir_all(&dropnet_dir); // Создаем папку, если ее нет
+                    let save_path = dropnet_dir.join(&file_name); // Сохраняем с оригинальным именем
                     let mut file = match File::create(&save_path) {
                         Ok(f) => f,
                         Err(e) => { eprintln!("[server] Ошибка создания: {}", e); return; }

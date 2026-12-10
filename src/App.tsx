@@ -144,8 +144,8 @@ export default function App() {
                   <div className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform duration-300 ${isVisible ? 'translate-x-5' : 'translate-x-0'}`} />
                 </button>
               </div>
-              <div className="text-slate-400 text-xs">Приютов хранения:</div>
-              <div className="text-slate-200 font-mono text-xs">/Downloads/DropNet</div>
+              <div className="text-slate-400 text-xs">Папка хранения:</div>
+              <div className="text-slate-200 font-mono text-xs">Downloads/DropNet</div>
             </div>
           </aside>
 
