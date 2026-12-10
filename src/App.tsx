@@ -1,7 +1,9 @@
-import React, { useEffect, useState, ErrorInfo, ReactNode } from 'react';
+import React, { useEffect, useState, useRef, ErrorInfo, ReactNode } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { 
   Send, Download, Monitor, History, Settings, 
   Wifi, FolderUp, File, FileArchive, FileText, 
@@ -49,6 +51,43 @@ export default function App() {
   const [isVisible, setIsVisible] = useState(true);
   const [discoveredDevices, setDiscoveredDevices] = useState<Device[]>([]);
   const [myDevice, setMyDevice] = useState<{name: string, os: string, ip: string, ssid: string} | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<{name: string, size: number, path: string}[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
+  const dropZoneRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const unlisten = getCurrentWebview().onDragDropEvent(async (event) => {
+      const dropZone = dropZoneRef.current;
+      if (!dropZone) return;
+
+      const rect = dropZone.getBoundingClientRect();
+      const scaleFactor = await getCurrentWindow().scaleFactor();
+
+      const isInside = (pos: { x: number, y: number }) => {
+        // Переводим физические пиксели в логические (CSS пиксели)
+        const x = pos.x / scaleFactor;
+        const y = pos.y / scaleFactor;
+        return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+      };
+
+      if (event.payload.type === 'over') {
+        setIsDragging(isInside(event.payload.position));
+      } else if (event.payload.type === 'drop') {
+        if (isInside(event.payload.position)) {
+          setIsDragging(false);
+          const paths = event.payload.paths;
+          if (paths && paths.length > 0) {
+            invoke<any[]>('get_files_info', { paths }).then(setSelectedFiles);
+          }
+        } else {
+          setIsDragging(false);
+        }
+      } else if (event.payload.type === 'leave') {
+        setIsDragging(false);
+      }
+    });
+    return () => { unlisten.then(f => f()); };
+  }, []);
 
   useEffect(() => {
     invoke<{name: string, os: string, ip: string, ssid: string}>('get_my_device_info')
@@ -81,11 +120,25 @@ export default function App() {
     return () => clearInterval(interval);
   }, []);
 
-  const files = [
-    { id: 1, name: 'Video_Presentation_2026_4K.mp4', size: '1.4 ГБ', type: 'video' },
-    { id: 2, name: 'Design_Screenshots.zip', size: '420 МБ', type: 'archive' },
-    { id: 3, name: 'Report_Final.pdf', size: '32 МБ', type: 'doc' },
-  ];
+  const handleSelectFiles = async () => {
+    try {
+      const paths = await open({ multiple: true, directory: false });
+      if (paths && Array.isArray(paths)) {
+        const fileInfos = await invoke<any[]>('get_files_info', { paths });
+        setSelectedFiles(fileInfos);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const formatSize = (bytes: number) => {
+    if (bytes === 0) return '0 Б';
+    const k = 1024;
+    const sizes = ['Б', 'КБ', 'МБ', 'ГБ'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  };
 
   const handleSendFile = async (deviceIp: string) => {
     try {
@@ -98,6 +151,8 @@ export default function App() {
       alert('Ошибка: ' + e);
     }
   };
+
+  const totalSize = selectedFiles.reduce((acc, f) => acc + f.size, 0);
 
   return (
     <ErrorBoundary>
@@ -176,13 +231,13 @@ export default function App() {
           {/* MAIN CONTENT */}
           <main className="flex-1 min-w-0 flex overflow-hidden">
             <div className="flex-1 min-w-0 overflow-y-auto p-6 flex flex-col gap-6">
-              <div className="border-2 border-dashed border-slate-700 rounded-xl p-8 flex flex-col items-center justify-center bg-slate-800/20 hover:bg-slate-800/40 transition cursor-pointer group">
+              <div ref={dropZoneRef} className={`border-2 border-dashed rounded-xl p-8 flex flex-col items-center justify-center ${isDragging ? 'border-blue-500 bg-blue-500/10' : 'border-slate-700 bg-slate-800/20 hover:bg-slate-800/40'} transition cursor-pointer group`}>
                 <div className="w-16 h-16 mb-4 bg-blue-500/10 rounded-full flex items-center justify-center group-hover:scale-110 transition">
                   <FolderUp size={32} className="text-blue-400" />
                 </div>
                 <h2 className="text-lg font-medium text-slate-200 mb-4">Перетащите файлы и папки сюда или выберите</h2>
                 <div className="flex gap-3">
-                  <button className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium flex items-center gap-2 transition">
+                  <button onClick={handleSelectFiles} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium flex items-center gap-2 transition">
                     <File size={16} /> Выбрать файлы
                   </button>
                   <button className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-sm font-medium flex items-center gap-2 transition">
@@ -193,18 +248,16 @@ export default function App() {
 
               <div>
                 <div className="flex justify-between text-sm text-slate-400 mb-2">
-                  <span>Выбрано: 3 файла (1.85 ГБ)</span>
+                  <span>Выбрано: {selectedFiles.length} файл(ов) ({formatSize(totalSize)})</span>
                 </div>
                 <div className="space-y-2">
-                  {files.map(file => (
-                    <div key={file.id} className="flex items-center justify-between p-3 bg-slate-800/50 rounded-lg border border-slate-700/50">
+                  {selectedFiles.map((file, idx) => (
+                    <div key={idx} className="flex items-center justify-between p-3 bg-slate-800/50 rounded-lg border border-slate-700/50">
                       <div className="flex items-center gap-3">
-                        {file.type === 'video' && <File size={20} className="text-purple-400" />}
-                        {file.type === 'archive' && <FileArchive size={20} className="text-yellow-400" />}
-                        {file.type === 'doc' && <FileText size={20} className="text-red-400" />}
+                        <File size={20} className="text-blue-400" />
                         <span className="text-sm font-medium text-slate-200">{file.name}</span>
                       </div>
-                      <span className="text-sm text-slate-400">{file.size}</span>
+                      <span className="text-sm text-slate-400">{formatSize(file.size)}</span>
                     </div>
                   ))}
                 </div>

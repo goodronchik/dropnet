@@ -63,3 +63,20 @@ pub fn send_file(ip: String, path: String) -> Result<(), String> {
     println!("[client] Отправлен файл '{}' ({} байт) на {}", file_name, file_size, addr);
     Ok(())
 }
+
+#[derive(serde::Serialize)]
+pub struct FileInfo {
+    pub name: String,
+    pub size: u64,
+    pub path: String,
+}
+
+#[tauri::command]
+pub fn get_files_info(paths: Vec<String>) -> Vec<FileInfo> {
+    paths.into_iter().filter_map(|path| {
+        let p = std::path::Path::new(&path);
+        let name = p.file_name()?.to_string_lossy().to_string();
+        let size = std::fs::metadata(&path).ok()?.len();
+        Some(FileInfo { name, size, path })
+    }).collect()
+}

@@ -22,7 +22,7 @@ pub fn run() {
             file_server::start_server(handle);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![file_client::send_file, set_visibility, discovery::get_my_device_info])
+        .invoke_handler(tauri::generate_handler![file_client::send_file, file_client::get_files_info, set_visibility, discovery::get_my_device_info])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
