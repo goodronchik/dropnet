@@ -1,4 +1,6 @@
 import React, { useState, ErrorInfo, ReactNode } from 'react';
+import { invoke } from '@tauri-apps/api/core';
+import { open } from '@tauri-apps/plugin-dialog';
 import { 
   Send, Download, Monitor, History, Settings, 
   Wifi, FolderUp, File, FileArchive, FileText, 
@@ -50,6 +52,18 @@ export default function App() {
     { id: 2, name: 'Design_Screenshots.zip', size: '420 МБ', type: 'archive' },
     { id: 3, name: 'Report_Final.pdf', size: '32 МБ', type: 'doc' },
   ];
+
+  const handleSendFile = async (deviceIp: string) => {
+    try {
+      const filePath = await open({ multiple: false, directory: false });
+      if (filePath) {
+        await invoke('send_file', { ip: deviceIp, path: filePath });
+        alert('Файл отправлен!');
+      }
+    } catch (e) {
+      alert('Ошибка: ' + e);
+    }
+  };
 
   return (
     <ErrorBoundary>
@@ -165,7 +179,7 @@ export default function App() {
                         </div>
                         <div className="w-2 h-2 rounded-full bg-blue-500" />
                       </div>
-                      <button className="w-full py-1.5 bg-slate-700 hover:bg-blue-600 text-white rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition">
+                      <button onClick={() => handleSendFile(device.ip)} className="w-full py-1.5 bg-slate-700 hover:bg-blue-600 text-white rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition">
                         <Send size={14} /> Отправить
                       </button>
                     </div>
