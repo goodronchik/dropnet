@@ -213,36 +213,45 @@ export default function App() {
     <ErrorBoundary>
       <div className="flex flex-col h-screen bg-slate-900 text-slate-200 font-sans selection:bg-blue-500/30">
         {/* HEADER */}
-        <header className="flex items-center justify-between py-3 bg-slate-950 border-b border-slate-800 whitespace-nowrap overflow-hidden">
-          <div className="w-64 shrink-0 pl-6 flex items-center gap-4">
-            <div className="flex items-center gap-2 text-blue-400 font-semibold shrink-0">
+        <header className="flex items-center h-14 bg-slate-950 border-b border-slate-800 w-full overflow-hidden">
+          {/* Левая часть (строго под ширину сайдбара w-64) */}
+          <div className="w-64 flex items-center px-6 h-full shrink-0">
+            <div className="flex items-center gap-2 text-blue-400 font-semibold whitespace-nowrap">
               <Wifi size={18} />
               <span>DropNet • Локальный обмен</span>
             </div>
-
-            <div className="h-4 w-px bg-slate-700 shrink-0"></div>
-
-            <div className="text-sm text-slate-400 flex items-center gap-3 min-w-0">
-              <span className="truncate">Локальная сеть: Wi-Fi Сеть - {myDevice?.ssid || '...'} ({myDevice?.ip || '...'})</span>
-
-              {(!myDevice || myDevice.ip === '127.0.0.1') ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/10 text-red-400 text-xs shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-red-400"></span> Не в сети
-                </span>
-              ) : isVisible ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/10 text-green-400 text-xs shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-green-400"></span> В сети • Виден всем
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-500/10 text-slate-400 text-xs shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span> В сети • Скрыт
-                </span>
-              )}
-            </div>
           </div>
 
-          <div className="text-sm text-slate-400 flex items-center gap-2 shrink-0 pr-6">
-            Моё устройство: <Monitor size={16} /> 
+          {/* Разделитель */}
+          <div className="h-6 w-px bg-slate-700 shrink-0"></div>
+
+          {/* Центральная часть (Сеть + Статус) */}
+          <div className="flex-1 flex items-center px-4 gap-4 min-w-0">
+            <div className="text-sm text-slate-400 truncate flex items-center gap-1 min-w-0">
+              <span>Локальная сеть:</span>
+              <span className="text-slate-200">{myDevice?.ssid ? `Wi-Fi Сеть - ${myDevice.ssid}` : 'Wi-Fi Сеть'}</span>
+              <span className="text-slate-500">({myDevice?.ip || '...'})</span>
+            </div>
+
+            {/* Бейдж статуса */}
+            {(!myDevice || myDevice.ip === '127.0.0.1') ? (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/10 text-red-400 text-xs shrink-0 whitespace-nowrap">
+                <span className="w-1.5 h-1.5 rounded-full bg-red-400"></span> Не в сети
+              </span>
+            ) : isVisible ? (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/10 text-green-400 text-xs shrink-0 whitespace-nowrap">
+                <span className="w-1.5 h-1.5 rounded-full bg-green-400"></span> В сети • Виден всем
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-500/10 text-slate-400 text-xs shrink-0 whitespace-nowrap">
+                <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span> В сети • Скрыт
+              </span>
+            )}
+          </div>
+
+          {/* Правая часть (Моё устройство) */}
+          <div className="pr-6 flex items-center gap-2 text-sm text-slate-400 shrink-0 whitespace-nowrap">
+            Моё устройство: <Monitor size={16} />
             <span className="text-slate-200">
               {myDevice ? `${myDevice.name} (${myDevice.os}) • ${myDevice.ip}` : 'Загрузка...'}
             </span>
