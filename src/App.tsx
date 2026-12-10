@@ -140,14 +140,14 @@ export default function App() {
     return () => { unlisten.then(f => f()); };
   }, []);
 
-  // Таймер: помечаем оффлайн через 4 сек, удаляем через 15 сек
+  // Таймер: помечаем оффлайн через 10 сек, устройства не удаляем
   useEffect(() => {
     const interval = setInterval(() => {
       setDiscoveredDevices((prev) => 
         prev.map(d => ({
           ...d,
-          isOnline: (Date.now() - d.lastSeen) < 6000
-        })).filter(d => (Date.now() - d.lastSeen) < 15000) // Удаляем совсем только через 15 сек
+          isOnline: (Date.now() - d.lastSeen) < 10000
+        }))
       );
     }, 1000);
 
@@ -213,14 +213,14 @@ export default function App() {
     <ErrorBoundary>
       <div className="flex flex-col h-screen bg-slate-900 text-slate-200 font-sans selection:bg-blue-500/30">
         {/* HEADER */}
-        <header className="flex items-center justify-between px-6 py-3 bg-slate-950 border-b border-slate-800 whitespace-nowrap overflow-hidden">
-          <div className="flex items-center gap-4 min-w-0">
+        <header className="flex items-center justify-between py-3 bg-slate-950 border-b border-slate-800 whitespace-nowrap overflow-hidden">
+          <div className="w-64 shrink-0 pl-6 flex items-center gap-4">
             <div className="flex items-center gap-2 text-blue-400 font-semibold shrink-0">
               <Wifi size={18} />
               <span>DropNet • Локальный обмен</span>
             </div>
 
-            <div className="h-4 w-px bg-slate-700 mx-2 shrink-0"></div>
+            <div className="h-4 w-px bg-slate-700 shrink-0"></div>
 
             <div className="text-sm text-slate-400 flex items-center gap-3 min-w-0">
               <span className="truncate">Локальная сеть: Wi-Fi Сеть - {myDevice?.ssid || '...'} ({myDevice?.ip || '...'})</span>
@@ -241,7 +241,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="text-sm text-slate-400 flex items-center gap-2 shrink-0">
+          <div className="text-sm text-slate-400 flex items-center gap-2 shrink-0 pr-6">
             Моё устройство: <Monitor size={16} /> 
             <span className="text-slate-200">
               {myDevice ? `${myDevice.name} (${myDevice.os}) • ${myDevice.ip}` : 'Загрузка...'}

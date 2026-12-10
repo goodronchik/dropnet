@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::Duration;
 use std::net::TcpStream;
 use std::fs::File;
 use std::io::{Read, Write};
@@ -24,7 +25,11 @@ pub fn send_file(app: AppHandle, ip: String, path: String, state: State<Arc<Tran
 
     state.transfers.lock().unwrap().insert(file_name.clone(), (false, false));
 
-    let mut stream = TcpStream::connect(format!("{}:8889", ip)).map_err(|e| e.to_string())?;
+    let addr = format!("{}:8889", ip);
+    let mut stream = TcpStream::connect_timeout(&addr.parse().map_err(|_| "Неверный IP".to_string())?, Duration::from_secs(5))
+        .map_err(|e| format!("Не удалось подключиться: {}", e))?;
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(10)));
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(10)));
 
     let name_bytes = file_name.as_bytes();
     stream.write_all(&(name_bytes.len() as u32).to_be_bytes()).map_err(|e| e.to_string())?;
