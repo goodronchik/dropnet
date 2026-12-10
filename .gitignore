@@ -8,6 +8,9 @@ src-tauri/target/
 # Logs
 *.log
 
+# Portable tools (local sandbox)
+.tools/
+
 # OS / editor
 .DS_Store
 Thumbs.db

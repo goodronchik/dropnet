@@ -1,3 +1,5 @@
+mod discovery;
+
 use serde_json::Value;
 
 #[tauri::command]
@@ -11,15 +13,15 @@ fn parse_network_packet(payload: String) -> Result<Value, String> {
     }
 }
 
-#[tauri::command]
-fn start_discovery() -> String {
-    "Сканирование сети запущено".to_string()
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![parse_network_packet, start_discovery])
+        .setup(|app| {
+            let handle = app.handle().clone();
+            discovery::start_discovery(handle);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![parse_network_packet])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
