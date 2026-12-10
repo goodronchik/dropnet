@@ -16,6 +16,7 @@ interface Device {
   ip: string;
   os: string;
   lastSeen: number;
+  isOnline?: boolean;
 }
 
 // Защита от падения при ошибках JSON/React
@@ -120,23 +121,24 @@ export default function App() {
       setDiscoveredDevices((prev) => {
         const existing = prev.find(d => d.ip === newDevice.ip);
         if (existing) {
-          // Обновляем время, если устройство уже есть
-          return prev.map(d => d.ip === newDevice.ip ? { ...d, lastSeen: Date.now() } : d);
+          return prev.map(d => d.ip === newDevice.ip ? { ...d, lastSeen: Date.now(), isOnline: true } : d);
         }
-        // Если новое — добавляем с текущим временем
-        return [...prev, { ...newDevice, lastSeen: Date.now() }];
+        return [...prev, { ...newDevice, lastSeen: Date.now(), isOnline: true }];
       });
     });
     return () => { unlisten.then(f => f()); };
   }, []);
 
-  // Таймер очистки: убираем устройства, не отправлявших данные более 4 секунд
+  // Таймер: помечаем оффлайн через 4 сек, удаляем через 15 сек
   useEffect(() => {
     const interval = setInterval(() => {
-      setDiscoveredDevices((prev) =>
-        prev.filter(device => Date.now() - device.lastSeen < 4000)
+      setDiscoveredDevices((prev) => 
+        prev.map(d => ({
+          ...d,
+          isOnline: (Date.now() - d.lastSeen) < 6000
+        })).filter(d => (Date.now() - d.lastSeen) < 15000) // Удаляем совсем только через 15 сек
       );
-    }, 1000); // Проверяем каждую секунду
+    }, 1000);
 
     return () => clearInterval(interval);
   }, []);
@@ -191,8 +193,8 @@ export default function App() {
     <ErrorBoundary>
       <div className="flex flex-col h-screen bg-slate-900 text-slate-200 font-sans selection:bg-blue-500/30">
         {/* HEADER */}
-        <header className="flex items-center justify-between px-6 py-3 bg-slate-950 border-b border-slate-800">
-          <div className="flex items-center gap-4">
+        <header className="flex items-center justify-between py-3 bg-slate-950 border-b border-slate-800">
+          <div className="w-64 shrink-0 pl-6 flex items-center gap-4">
             <div className="flex items-center gap-2 text-blue-400 font-semibold">
               <Wifi size={18} />
               <span className="text-sm">DropNet • Локальный обмен</span>
@@ -215,7 +217,7 @@ export default function App() {
               )}
             </div>
           </div>
-          <div className="text-sm text-slate-400 flex items-center gap-2">
+          <div className="text-sm text-slate-400 flex items-center gap-2 pr-6">
             Моё устройство: <Monitor size={16} /> <span className="text-slate-200">{myDevice ? `${myDevice.name} (${myDevice.os}) • ${myDevice.ip}` : 'Загрузка...'}</span>
           </div>
         </header>
@@ -264,49 +266,77 @@ export default function App() {
 
           {/* MAIN CONTENT */}
           <main className="flex-1 min-w-0 flex overflow-hidden">
-            <div className="flex-1 min-w-0 overflow-y-auto p-6 flex flex-col gap-6">
-              <div ref={dropZoneRef} className={`border-2 border-dashed rounded-xl p-8 flex flex-col items-center justify-center ${isDragging ? 'border-blue-500 bg-blue-500/10' : 'border-slate-700 bg-slate-800/20 hover:bg-slate-800/40'} transition cursor-pointer group`}>
-                <div className="w-16 h-16 mb-4 bg-blue-500/10 rounded-full flex items-center justify-center group-hover:scale-110 transition">
-                  <FolderUp size={32} className="text-blue-400" />
-                </div>
-                <h2 className="text-lg font-medium text-slate-200 mb-4">Перетащите файлы и папки сюда или выберите</h2>
-                <div className="flex gap-3">
-                  <button onClick={handleSelectFiles} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium flex items-center gap-2 transition">
-                    <File size={16} /> Выбрать файлы
-                  </button>
-                  <button className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-sm font-medium flex items-center gap-2 transition">
-                    <FolderUp size={16} /> Выбрать папку
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <div className="flex justify-between text-sm text-slate-400 mb-2">
-                  <span>Выбрано: {selectedFiles.length} файл(ов) ({formatSize(totalSize)})</span>
-                </div>
-                <div className="space-y-2">
-                  {selectedFiles.map((file, idx) => (
-                    <div key={idx} className="flex items-center justify-between p-3 bg-slate-800/50 rounded-lg border border-slate-700/50">
-                      <div className="flex items-center gap-3">
-                        <File size={20} className="text-blue-400" />
-                        <span className="text-sm font-medium text-slate-200">{file.name}</span>
-                      </div>
-                      <span className="text-sm text-slate-400">{formatSize(file.size)}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <h3 className="text-sm font-medium text-slate-300 mb-3">Устройства в локальной сети (Обнаружено: {discoveredDevices.length})</h3>
-                {discoveredDevices.length === 0 ? (
-                  <div className="p-4 bg-slate-800/40 rounded-xl border border-slate-700/50 text-sm text-slate-400">
-                    Поиск устройств в сети... Убедитесь, что другие устройства запущены.
+            {activeTab === 'send' ? (
+              <div className="flex-1 min-w-0 overflow-y-auto p-6 flex flex-col gap-6">
+                <div ref={dropZoneRef} className={`border-2 border-dashed rounded-xl p-8 flex flex-col items-center justify-center ${isDragging ? 'border-blue-500 bg-blue-500/10' : 'border-slate-700 bg-slate-800/20 hover:bg-slate-800/40'} transition cursor-pointer group`}>
+                  <div className="w-16 h-16 mb-4 bg-blue-500/10 rounded-full flex items-center justify-center group-hover:scale-110 transition">
+                    <FolderUp size={32} className="text-blue-400" />
                   </div>
-                ) : (
-                <div className="grid grid-cols-2 gap-3">
+                  <h2 className="text-lg font-medium text-slate-200 mb-4">Перетащите файлы и папки сюда или выберите</h2>
+                  <div className="flex gap-3">
+                    <button onClick={handleSelectFiles} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium flex items-center gap-2 transition">
+                      <File size={16} /> Выбрать файлы
+                    </button>
+                    <button className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-sm font-medium flex items-center gap-2 transition">
+                      <FolderUp size={16} /> Выбрать папку
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-sm text-slate-400 mb-2">
+                    <span>Выбрано: {selectedFiles.length} файл(ов) ({formatSize(totalSize)})</span>
+                  </div>
+                  <div className="space-y-2">
+                    {selectedFiles.map((file, idx) => (
+                      <div key={idx} className="flex items-center justify-between p-3 bg-slate-800/50 rounded-lg border border-slate-700/50">
+                        <div className="flex items-center gap-3">
+                          <File size={20} className="text-blue-400" />
+                          <span className="text-sm font-medium text-slate-200">{file.name}</span>
+                        </div>
+                        <span className="text-sm text-slate-400">{formatSize(file.size)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-medium text-slate-300 mb-3">Устройства в локальной сети (Обнаружено: {discoveredDevices.length})</h3>
+                  {discoveredDevices.length === 0 ? (
+                    <div className="p-4 bg-slate-800/40 rounded-xl border border-slate-700/50 text-sm text-slate-400">
+                      Поиск устройств в сети... Убедитесь, что другие устройства запущены.
+                    </div>
+                  ) : (
+                  <div className="grid grid-cols-2 gap-3">
+                    {discoveredDevices.map(device => (
+                      <div key={device.id} className={`p-4 bg-slate-800/40 rounded-xl border border-slate-700/50 hover:border-slate-600 transition ${!device.isOnline ? 'opacity-50' : ''}`}>
+                        <div className="flex justify-between items-start mb-4">
+                          <div className="flex items-center gap-3">
+                            <div className="p-2 bg-slate-700 rounded-lg text-slate-300">
+                              {getDeviceIcon(device.os)}
+                            </div>
+                            <div>
+                              <div className="text-sm font-medium text-slate-200">{device.name}</div>
+                              <div className="text-xs text-slate-400">{device.os} • {device.ip}</div>
+                            </div>
+                          </div>
+                          <div className={`w-2 h-2 rounded-full ${device.isOnline ? 'bg-green-500' : 'bg-slate-500'}`} />
+                        </div>
+                        <button onClick={() => handleSendToDevice(device.ip)} className="w-full py-1.5 bg-slate-700 hover:bg-blue-600 text-white rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition">
+                          <Send size={14} /> Отправить
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  )}
+                </div>
+              </div>
+            ) : activeTab === 'devices' ? (
+              <div className="flex-1 min-w-0 overflow-y-auto p-6">
+                <h2 className="text-xl font-bold mb-4 text-slate-200">Все устройства в сети</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {discoveredDevices.map(device => (
-                    <div key={device.id} className="p-4 bg-slate-800/40 rounded-xl border border-slate-700/50 hover:border-slate-600 transition">
+                    <div key={device.id} className={`p-4 bg-slate-800/40 rounded-xl border border-slate-700/50 hover:border-slate-600 transition ${!device.isOnline ? 'opacity-50' : ''}`}>
                       <div className="flex justify-between items-start mb-4">
                         <div className="flex items-center gap-3">
                           <div className="p-2 bg-slate-700 rounded-lg text-slate-300">
@@ -317,7 +347,7 @@ export default function App() {
                             <div className="text-xs text-slate-400">{device.os} • {device.ip}</div>
                           </div>
                         </div>
-                        <div className="w-2 h-2 rounded-full bg-blue-500" />
+                        <div className={`w-2 h-2 rounded-full ${device.isOnline ? 'bg-green-500' : 'bg-slate-500'}`} />
                       </div>
                       <button onClick={() => handleSendToDevice(device.ip)} className="w-full py-1.5 bg-slate-700 hover:bg-blue-600 text-white rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition">
                         <Send size={14} /> Отправить
@@ -325,9 +355,8 @@ export default function App() {
                     </div>
                   ))}
                 </div>
-                )}
               </div>
-            </div>
+            ) : null}
 
             {/* RIGHT PANEL */}
             <div className="w-80 shrink-0 bg-slate-900 border-l border-slate-800 p-5 flex flex-col gap-6 overflow-y-auto">
