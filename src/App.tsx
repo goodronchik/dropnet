@@ -40,8 +40,13 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('send');
   const [isVisible, setIsVisible] = useState(true);
   const [discoveredDevices, setDiscoveredDevices] = useState<{id: string, name: string, ip: string, os: string}[]>([]);
+  const [myDevice, setMyDevice] = useState<{name: string, os: string, ip: string} | null>(null);
 
   useEffect(() => {
+    invoke<{name: string, os: string, ip: string}>('get_my_device_info')
+      .then(setMyDevice)
+      .catch(console.error);
+
     const unlisten = listen<any>('device-discovered', (event) => {
       const newDevice = event.payload;
       setDiscoveredDevices((prev) => {
@@ -81,14 +86,14 @@ export default function App() {
               <span>DropNet • Локальный обмен</span>
             </div>
             <div className="text-sm text-slate-400 border-l border-slate-700 pl-4">
-              Локальная сеть: <span className="text-slate-200">Wi-Fi Home_5G (192.168.1.34)</span>
+              Локальная сеть: <span className="text-slate-200">Wi-Fi Сеть ({myDevice?.ip || '...'})</span>
               <span className="ml-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/10 text-green-400 text-xs">
                 <span className="w-1.5 h-1.5 rounded-full bg-green-400"></span> В сети • Виден всем
               </span>
             </div>
           </div>
           <div className="text-sm text-slate-400 flex items-center gap-2">
-            Моё устройство: <Monitor size={16} /> <span className="text-slate-200">Maxim-PC (Windows) • 192.168.1.34</span>
+            Моё устройство: <Monitor size={16} /> <span className="text-slate-200">{myDevice ? `${myDevice.name} (${myDevice.os}) • ${myDevice.ip}` : 'Загрузка...'}</span>
           </div>
         </header>
 
@@ -121,7 +126,11 @@ export default function App() {
                   <div className="text-slate-400 text-xs">Режим видимости:</div>
                   <div className="text-slate-200 font-medium">{isVisible ? 'Виден всем' : 'Скрыт'}</div>
                 </div>
-                <button onClick={() => setIsVisible(!isVisible)} className={`w-10 h-5 rounded-full relative transition-colors duration-300 ${isVisible ? 'bg-blue-600' : 'bg-slate-700'}`}>
+                <button onClick={() => {
+                  const newState = !isVisible;
+                  setIsVisible(newState);
+                  invoke('set_visibility', { isVisible: newState }).catch(console.error);
+                }} className={`w-10 h-5 rounded-full relative transition-colors duration-300 ${isVisible ? 'bg-blue-600' : 'bg-slate-700'}`}>
                   <div className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform duration-300 ${isVisible ? 'translate-x-5' : 'translate-x-0'}`} />
                 </button>
               </div>

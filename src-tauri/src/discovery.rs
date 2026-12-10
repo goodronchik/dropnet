@@ -17,6 +17,7 @@ pub struct DeviceInfo {
 
 pub fn start_discovery(app_handle: AppHandle) {
     thread::spawn(move || {
+        let visibility = app_handle.state::<crate::VisibilityState>();
         let socket = match UdpSocket::bind(("0.0.0.0", DISCOVERY_PORT)) {
             Ok(s) => s,
             Err(e) => { eprintln!("[discovery] Ошибка bind: {}", e); return; }
@@ -51,7 +52,9 @@ pub fn start_discovery(app_handle: AppHandle) {
         let mut buf = [0u8; 1024];
         loop {
             // Шлем в multicast
-            let _ = socket.send_to(&payload, (MULTICAST_ADDR, DISCOVERY_PORT));
+            if visibility.0.load(std::sync::atomic::Ordering::Relaxed) {
+                let _ = socket.send_to(&payload, (MULTICAST_ADDR, DISCOVERY_PORT));
+            }
 
             // Слушаем
             match socket.recv_from(&mut buf) {
@@ -81,4 +84,24 @@ fn current_os() -> &'static str {
     else if cfg!(target_os = "macos") { "macOS" }
     else if cfg!(target_os = "linux") { "Linux" }
     else { "Unknown" }
+}
+
+#[derive(serde::Serialize)]
+pub struct MyDeviceInfo {
+    pub name: String,
+    pub os: String,
+    pub ip: String,
+}
+
+#[tauri::command]
+pub fn get_my_device_info() -> MyDeviceInfo {
+    let ip = local_ip_address::local_ip()
+        .map(|ip| ip.to_string())
+        .unwrap_or_else(|_| "127.0.0.1".to_string());
+
+    MyDeviceInfo {
+        name: hostname(),
+        os: current_os().to_string(),
+        ip,
+    }
 }
