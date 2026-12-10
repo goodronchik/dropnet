@@ -64,7 +64,9 @@ pub fn start_discovery(app_handle: AppHandle) {
 }
 
 fn hostname() -> String {
-    std::env::var("COMPUTERNAME").or_else(|_| std::env::var("HOSTNAME")).unwrap_or_else(|_| "Unknown".to_string())
+    hostname::get()
+        .map(|h| h.to_string_lossy().into_owned())
+        .unwrap_or_else(|_| "Unknown Device".to_string())
 }
 
 fn current_os() -> &'static str {

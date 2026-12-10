@@ -45,7 +45,7 @@ export default function App() {
     const unlisten = listen<any>('device-discovered', (event) => {
       const newDevice = event.payload;
       setDiscoveredDevices((prev) => {
-        if (prev.some(d => d.id === newDevice.id)) return prev;
+        if (prev.some(d => d.ip === newDevice.ip)) return prev;
         return [...prev, newDevice];
       });
     });
