@@ -215,18 +215,18 @@ export default function App() {
         {/* HEADER */}
         <header className="flex items-center h-14 bg-slate-950 border-b border-slate-800 w-full overflow-hidden">
           {/* Левая часть (строго под ширину сайдбара w-64) */}
-          <div className="w-64 flex items-center px-6 h-full shrink-0">
-            <div className="flex items-center gap-2 text-blue-400 font-semibold whitespace-nowrap">
+          <div className="w-64 flex items-center pl-6 pr-2 h-full shrink-0">
+            <div className="flex items-center gap-2 text-blue-400 font-semibold whitespace-nowrap truncate">
               <Wifi size={18} />
-              <span>DropNet • Локальный обмен</span>
+              <span className="truncate">DropNet • Локальный обмен</span>
             </div>
           </div>
 
           {/* Разделитель */}
-          <div className="h-6 w-px bg-slate-700 shrink-0"></div>
+          <div className="h-6 w-px bg-slate-700 shrink-0 mx-3"></div>
 
           {/* Центральная часть (Сеть + Статус) */}
-          <div className="flex-1 flex items-center px-4 gap-4 min-w-0">
+          <div className="flex-1 flex items-center gap-4 min-w-0">
             <div className="text-sm text-slate-400 truncate flex items-center gap-1 min-w-0">
               <span>Локальная сеть:</span>
               <span className="text-slate-200">{myDevice?.ssid ? `Wi-Fi Сеть - ${myDevice.ssid}` : 'Wi-Fi Сеть'}</span>
