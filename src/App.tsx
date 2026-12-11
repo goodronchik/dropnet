@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef, ErrorInfo, ReactNode } from 'react'
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
+import { openPath, revealItemInDir } from '@tauri-apps/plugin-opener';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { 
@@ -251,6 +252,22 @@ export default function App() {
     };
   });
 
+  const handleOpenFile = async (path: string) => {
+    try {
+      await openPath(path);
+    } catch (e) {
+      console.error("Ошибка открытия файла:", e);
+    }
+  };
+
+  const handleShowInFolder = async (path: string) => {
+    try {
+      await revealItemInDir(path);
+    } catch (e) {
+      console.error("Ошибка открытия папки:", e);
+    }
+  };
+
   return (
     <ErrorBoundary>
       <div className="flex flex-col h-screen bg-slate-900 text-slate-200 font-sans selection:bg-blue-500/30">
@@ -306,13 +323,13 @@ export default function App() {
               </button>
               <button onClick={() => setActiveTab('receive')} className={`w-full flex items-center justify-between px-4 py-2.5 rounded-lg text-sm font-medium transition ${activeTab === 'receive' ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-800 text-slate-300'}`}>
                 <div className="flex items-center gap-3"><Download size={18} /> Получить</div>
-                <span className="bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full text-xs">2</span>
+                <span className="bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full text-xs">{receivedFiles.length > 0 ? receivedFiles.length : ''}</span>
               </button>
               <button onClick={() => setActiveTab('devices')} className={`w-full flex items-center justify-between px-4 py-2.5 rounded-lg text-sm font-medium transition ${activeTab === 'devices' ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-800 text-slate-300'}`}>
                 <div className="flex items-center gap-3"><Monitor size={18} /> Устройства</div>
                 <span className="bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full text-xs">{knownDevices.length}</span>
               </button>
-              <button className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 text-slate-300 transition">
+              <button onClick={() => setActiveTab('history')} className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition ${activeTab === 'history' ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-800 text-slate-300'}`}>
                 <History size={18} /> История
               </button>
               <button className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 text-slate-300 transition">
@@ -430,6 +447,99 @@ export default function App() {
                     </div>
                   ))}
                 </div>
+              </div>
+            ) : activeTab === 'receive' ? (
+              <div className="p-6 h-full overflow-y-auto">
+                <div className="flex justify-between items-center mb-6">
+                  <h2 className="text-xl font-bold text-slate-200">Полученные файлы</h2>
+                  {receivedFiles.length > 0 && (
+                    <button 
+                      onClick={() => { setReceivedFiles([]); localStorage.removeItem('receivedFiles'); }} 
+                      className="text-sm text-red-400 hover:text-red-300 transition"
+                    >
+                      Очистить список
+                    </button>
+                  )}
+                </div>
+
+                {receivedFiles.length === 0 ? (
+                  <div className="text-center text-slate-500 py-10 bg-slate-800/20 rounded-xl border border-slate-700/50">
+                    Вы пока не получили ни одного файла.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {receivedFiles.map((file) => (
+                      <div key={file.id} className="p-4 bg-slate-800/40 rounded-xl border border-slate-700/50 flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-center gap-2 mb-2">
+                            <FileText size={20} className="text-blue-400 shrink-0" />
+                            <span className="text-sm font-medium text-slate-200 truncate">{file.filename}</span>
+                          </div>
+                          <div className="text-xs text-slate-400 mb-4">
+                            {new Date(file.timestamp).toLocaleString()}
+                          </div>
+                        </div>
+                        <div className="flex gap-2 mt-auto">
+                          <button onClick={() => handleOpenFile(file.path)} className="flex-1 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-medium transition">
+                            Открыть
+                          </button>
+                          <button onClick={() => handleShowInFolder(file.path)} className="flex-1 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-xs font-medium transition">
+                            Папка
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : activeTab === 'history' ? (
+              <div className="p-6 h-full overflow-y-auto">
+                <div className="flex justify-between items-center mb-6">
+                  <h2 className="text-xl font-bold text-slate-200">История передач</h2>
+                  {transferHistory.length > 0 && (
+                    <button 
+                      onClick={() => { setTransferHistory([]); localStorage.removeItem('transferHistory'); }} 
+                      className="text-sm text-red-400 hover:text-red-300 transition"
+                    >
+                      Очистить историю
+                    </button>
+                  )}
+                </div>
+
+                {transferHistory.length === 0 ? (
+                  <div className="text-center text-slate-500 py-10 bg-slate-800/20 rounded-xl border border-slate-700/50">
+                    История пока пуста.
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {transferHistory.map((item) => (
+                      <div key={item.id} className="flex items-center justify-between p-3 bg-slate-800/30 rounded-lg border border-slate-700/50">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className={`p-2 rounded-lg ${item.direction === 'in' ? 'bg-green-500/10 text-green-400' : 'bg-blue-500/10 text-blue-400'}`}>
+                            {item.direction === 'in' ? <Download size={18} /> : <Send size={18} />}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-sm font-medium text-slate-200 truncate">{item.filename}</div>
+                            <div className="text-xs text-slate-400">
+                              {item.direction === 'in' ? 'Получен' : 'Отправлен'} • {new Date(item.timestamp).toLocaleString()}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="shrink-0 ml-4">
+                          {item.success ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/10 text-green-400 text-xs">
+                              <CheckCircle2 size={12} /> Успешно
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/10 text-red-400 text-xs">
+                              <X size={12} /> Ошибка
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : null}
 
