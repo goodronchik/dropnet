@@ -214,11 +214,11 @@ export default function App() {
       <div className="flex flex-col h-screen bg-slate-900 text-slate-200 font-sans selection:bg-blue-500/30">
         {/* HEADER */}
         <header className="flex items-center h-14 bg-slate-950 border-b border-slate-800 w-full overflow-hidden">
-          {/* Левая часть (строго под ширину сайдбара w-64) */}
-          <div className="w-64 flex items-center pl-6 pr-2 h-full shrink-0">
-            <div className="flex items-center gap-2 text-blue-400 font-semibold whitespace-nowrap truncate">
+          {/* Левая часть (строго под ширину сайдбара w-72) */}
+          <div className="w-72 flex items-center pl-6 pr-2 h-full shrink-0">
+            <div className="flex items-center gap-2 text-blue-400 font-semibold whitespace-nowrap">
               <Wifi size={18} />
-              <span className="truncate">DropNet • Локальный обмен</span>
+              <span>DropNet • Локальный обмен</span>
             </div>
           </div>
 
@@ -260,7 +260,7 @@ export default function App() {
 
         <div className="flex flex-1 overflow-hidden">
           {/* SIDEBAR */}
-          <aside className="w-64 shrink-0 bg-slate-950 border-r border-slate-800 flex flex-col justify-between">
+          <aside className="w-72 shrink-0 bg-slate-950 border-r border-slate-800 flex flex-col justify-between">
             <nav className="p-4 space-y-1">
               <button onClick={() => setActiveTab('send')} className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition ${activeTab === 'send' ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-800 text-slate-300'}`}>
                 <Send size={18} /> Отправить
