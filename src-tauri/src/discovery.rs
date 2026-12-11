@@ -26,11 +26,7 @@ pub fn start_discovery(app_handle: AppHandle) {
         };
 
         // Определяем локальный IP, чтобы Windows знал, через какой адаптер слушать multicast
-        let local_ip = local_ip_address::local_ip().unwrap_or(std::net::IpAddr::V4(Ipv4Addr::UNSPECIFIED));
-        let local_ipv4 = match local_ip {
-            std::net::IpAddr::V4(ip) => ip,
-            _ => Ipv4Addr::UNSPECIFIED,
-        };
+        let local_ipv4 = get_real_ip().unwrap_or(Ipv4Addr::UNSPECIFIED);
 
         // Присоединяемся к Multicast группе
         if let Err(e) = socket.join_multicast_v4(&MULTICAST_ADDR, &local_ipv4) {
@@ -75,6 +71,23 @@ pub fn start_discovery(app_handle: AppHandle) {
     });
 }
 
+fn get_real_ip() -> Option<std::net::Ipv4Addr> {
+    if let Ok(interfaces) = local_ip_address::list_afinet_netifas() {
+        for (_name, ip) in interfaces {
+            if let std::net::IpAddr::V4(ipv4) = ip {
+                if !ipv4.is_loopback() && !ipv4.is_link_local() {
+                    let octets = ipv4.octets();
+                    // Игнорируем Docker/WSL (172.16.x.x - 172.31.x.x)
+                    if !(octets[0] == 172 && octets[1] >= 16 && octets[1] <= 31) {
+                        return Some(ipv4);
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
 fn get_or_create_device_id(app_handle: &AppHandle) -> String {
     let mut path = app_handle.path().app_config_dir().unwrap_or_else(|_| PathBuf::from("."));
     let _ = fs::create_dir_all(&path);
@@ -116,9 +129,9 @@ pub struct MyDeviceInfo {
 
 #[tauri::command]
 pub fn get_my_device_info() -> MyDeviceInfo {
-    let ip = local_ip_address::local_ip()
+    let ip = get_real_ip()
         .map(|ip| ip.to_string())
-        .unwrap_or_else(|_| "127.0.0.1".to_string());
+        .unwrap_or_else(|| "127.0.0.1".to_string());
 
     MyDeviceInfo {
         name: hostname(),
