@@ -61,6 +61,14 @@ export default function App() {
     const saved = localStorage.getItem('knownDevices_v2');
     return saved ? JSON.parse(saved) : [];
   });
+  const [receivedFiles, setReceivedFiles] = useState<any[]>(() => {
+    const saved = localStorage.getItem('receivedFiles');
+    return saved ? JSON.parse(saved) : [];
+  });
+  const [transferHistory, setTransferHistory] = useState<any[]>(() => {
+    const saved = localStorage.getItem('transferHistory');
+    return saved ? JSON.parse(saved) : [];
+  });
 
   // Слушатели прогресса и завершения передач
   useEffect(() => {
@@ -75,9 +83,36 @@ export default function App() {
         return newState;
       });
     });
+
+    const unlistenFinished = listen<any>('transfer-finished', (event) => {
+      const data = event.payload;
+      const record = {
+        ...data,
+        timestamp: Date.now(),
+        id: Date.now().toString() + Math.random().toString(36).substr(2, 5)
+      };
+
+      // Добавляем в общую историю (храним последние 100 записей)
+      setTransferHistory(prev => {
+        const updated = [record, ...prev].slice(0, 100);
+        localStorage.setItem('transferHistory', JSON.stringify(updated));
+        return updated;
+      });
+
+      // Если файл входящий и успешный — добавляем в Инбокс (Получить)
+      if (data.direction === 'in' && data.success) {
+        setReceivedFiles(prev => {
+          const updated = [record, ...prev];
+          localStorage.setItem('receivedFiles', JSON.stringify(updated));
+          return updated;
+        });
+      }
+    });
+
     return () => {
       unlistenProgress.then(f => f());
       unlistenComplete.then(f => f());
+      unlistenFinished.then(f => f());
     };
   }, []);
 
@@ -222,7 +257,7 @@ export default function App() {
         {/* HEADER */}
         <header className="flex items-center h-14 bg-slate-950 border-b border-slate-800 w-full overflow-hidden">
           {/* Левая часть (строго под ширину сайдбара 285px) */}
-          <div className="w-[285px] shrink-0 h-full flex items-center justify-center border-r border-b border-slate-700 bg-slate-900/30">
+          <div className="w-[285px] shrink-0 h-full flex items-center justify-center border-r border-b border-slate-800">
             <div className="flex items-center gap-2 text-blue-400 font-semibold whitespace-nowrap transition-transform duration-200 hover:scale-110 cursor-default">
               <Wifi size={18} />
               <span>DropNet • Локальный обмен</span>

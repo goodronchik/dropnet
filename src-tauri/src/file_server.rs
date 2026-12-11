@@ -3,7 +3,7 @@ use std::thread;
 use std::io::{Read, Write};
 use std::fs::File;
 use tauri::{AppHandle, Emitter};
-use crate::file_client::TransferProgress;
+use crate::file_client::{TransferProgress, TransferFinished};
 use crate::TransferState;
 
 pub fn start_server(app_handle: AppHandle, state: std::sync::Arc<TransferState>) {
@@ -78,6 +78,12 @@ pub fn start_server(app_handle: AppHandle, state: std::sync::Arc<TransferState>)
                         }
                     }
                     state_clone.transfers.lock().unwrap().remove(&file_name);
+                    let _ = app_clone.emit("transfer-finished", TransferFinished {
+                        filename: file_name.clone(),
+                        direction: "in".to_string(),
+                        success: true,
+                        path: Some(save_path.to_string_lossy().to_string()),
+                    });
                     println!("[server] Файл сохранен: {:?}", save_path);
                 });
             }

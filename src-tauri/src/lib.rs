@@ -40,6 +40,7 @@ fn toggle_pause_transfer(filename: String, state: tauri::State<Arc<TransferState
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .manage(VisibilityState(AtomicBool::new(true)))
         .manage(std::sync::Arc::new(TransferState { transfers: Mutex::new(HashMap::new()) }))
         .setup(|app| {

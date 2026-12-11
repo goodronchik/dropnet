@@ -17,6 +17,14 @@ pub struct TransferProgress {
     pub direction: String, // "out" или "in"
 }
 
+#[derive(Serialize, Clone)]
+pub struct TransferFinished {
+    pub filename: String,
+    pub direction: String, // "out" или "in"
+    pub success: bool,
+    pub path: Option<String>, // Где сохранен файл (для входящих)
+}
+
 #[tauri::command]
 pub fn send_file(app: AppHandle, ip: String, path: String, state: State<Arc<TransferState>>) -> Result<(), String> {
     let mut file = File::open(&path).map_err(|e| e.to_string())?;
@@ -49,6 +57,12 @@ pub fn send_file(app: AppHandle, ip: String, path: String, state: State<Arc<Tran
 
         if is_cancelled {
             println!("Передача отменена пользователем: {}", file_name);
+            let _ = app.emit("transfer-finished", TransferFinished {
+                filename: file_name.clone(),
+                direction: "out".to_string(),
+                success: false,
+                path: None,
+            });
             return Err("Отменено".to_string()); // Прерываем передачу
         }
 
@@ -78,6 +92,12 @@ pub fn send_file(app: AppHandle, ip: String, path: String, state: State<Arc<Tran
     }
 
     state.transfers.lock().unwrap().remove(&file_name);
+    let _ = app.emit("transfer-finished", TransferFinished {
+        filename: file_name.clone(),
+        direction: "out".to_string(),
+        success: true,
+        path: None,
+    });
     Ok(())
 }
 
