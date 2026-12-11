@@ -140,19 +140,26 @@ export default function App() {
     return () => { unlisten.then(f => f()); };
   }, []);
 
-  // Таймер: помечаем оффлайн через 10 сек, устройства не удаляем
+  // Таймер: 10 сек до оффлайна, 60 сек до полного удаления из knownDevices
   useEffect(() => {
     const interval = setInterval(() => {
-      setDiscoveredDevices((prev) => 
-        prev.map(d => ({
-          ...d,
-          isOnline: (Date.now() - d.lastSeen) < 10000
-        }))
-      );
-    }, 1000);
+      setKnownDevices((prev) => {
+        const updated = prev.map(d => {
+          const online = discoveredDevices.find(onlineDev => onlineDev.ip === d.ip);
+          const lastSeen = online ? online.lastSeen : d.lastSeen;
+          return {
+            ...d,
+            lastSeen,
+            isOnline: (Date.now() - lastSeen) < 10000 // 10 секунд до оффлайна
+          };
+        }).filter(d => (Date.now() - d.lastSeen) < 60000); // 60 секунд до полного удаления
 
+        localStorage.setItem('knownDevices_v2', JSON.stringify(updated));
+        return updated;
+      });
+    }, 1000);
     return () => clearInterval(interval);
-  }, []);
+  }, [discoveredDevices]);
 
   const handleSelectFiles = async () => {
     try {
@@ -268,7 +275,7 @@ export default function App() {
               </button>
               <button onClick={() => setActiveTab('devices')} className={`w-full flex items-center justify-between px-4 py-2.5 rounded-lg text-sm font-medium transition ${activeTab === 'devices' ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-800 text-slate-300'}`}>
                 <div className="flex items-center gap-3"><Monitor size={18} /> Устройства</div>
-                <span className="bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full text-xs">5</span>
+                <span className="bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full text-xs">{knownDevices.length}</span>
               </button>
               <button className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 text-slate-300 transition">
                 <History size={18} /> История
@@ -368,8 +375,8 @@ export default function App() {
               <div className="flex-1 min-w-0 overflow-y-auto p-6">
                 <h2 className="text-xl font-bold mb-4 text-slate-200">Все устройства в сети</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {allDevices.map(device => (
-                    <div key={device.id} className={`p-4 bg-slate-800/40 rounded-xl border border-slate-700/50 hover:border-slate-600 transition ${!device.isOnline ? 'opacity-50' : ''}`}>
+                  {knownDevices.sort((a, b) => b.lastSeen - a.lastSeen).map(device => (
+                    <div key={device.ip} className={`p-4 bg-slate-800/40 rounded-xl border border-slate-700/50 transition ${!device.isOnline ? 'opacity-50' : ''}`}>
                       <div className="flex justify-between items-start mb-4">
                         <div className="flex items-center gap-3">
                           <div className="p-2 bg-slate-700 rounded-lg text-slate-300">
