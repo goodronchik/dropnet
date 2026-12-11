@@ -214,19 +214,16 @@ export default function App() {
       <div className="flex flex-col h-screen bg-slate-900 text-slate-200 font-sans selection:bg-blue-500/30">
         {/* HEADER */}
         <header className="flex items-center h-14 bg-slate-950 border-b border-slate-800 w-full overflow-hidden">
-          {/* Левая часть (строго под ширину сайдбара w-80) */}
-          <div className="w-80 flex items-center pl-6 pr-2 h-full shrink-0">
-            <div className="flex items-center gap-2 text-blue-400 font-semibold whitespace-nowrap">
+          {/* Левая часть (строго под ширину сайдбара 285px) */}
+          <div className="w-[285px] shrink-0 h-full flex items-center justify-center border-r border-b border-slate-700 bg-slate-900/30">
+            <div className="flex items-center gap-2 text-blue-400 font-semibold whitespace-nowrap transition-transform duration-200 hover:scale-110 cursor-default">
               <Wifi size={18} />
               <span>DropNet • Локальный обмен</span>
             </div>
           </div>
 
-          {/* Разделитель */}
-          <div className="h-6 w-px bg-slate-700 shrink-0 mx-3"></div>
-
           {/* Центральная часть (Сеть + Статус) */}
-          <div className="flex-1 flex items-center gap-4 min-w-0">
+          <div className="flex-1 flex items-center px-4 gap-4 min-w-0">
             <div className="text-sm text-slate-400 truncate flex items-center gap-1 min-w-0">
               <span>Локальная сеть:</span>
               <span className="text-slate-200">{myDevice?.ssid ? `Wi-Fi Сеть - ${myDevice.ssid}` : 'Wi-Fi Сеть'}</span>
@@ -260,7 +257,7 @@ export default function App() {
 
         <div className="flex flex-1 overflow-hidden">
           {/* SIDEBAR */}
-          <aside className="w-80 shrink-0 bg-slate-950 border-r border-slate-800 flex flex-col justify-between">
+          <aside className="w-[285px] shrink-0 bg-slate-950 border-r border-slate-800 flex flex-col justify-between">
             <nav className="p-4 space-y-1">
               <button onClick={() => setActiveTab('send')} className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition ${activeTab === 'send' ? 'bg-blue-600/10 text-blue-400' : 'hover:bg-slate-800 text-slate-300'}`}>
                 <Send size={18} /> Отправить
